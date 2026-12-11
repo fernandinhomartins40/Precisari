@@ -3,6 +3,9 @@
 set -euo pipefail
 
 release="$1"
+# The workflow sends FUSE_ADMIN_KEY on stdin so it never shows up in a command line.
+fuse_key=
+[ -t 0 ] || IFS= read -r -t 10 fuse_key || true
 owner=fernandinhomartins40
 cd /opt/precisari
 
@@ -31,6 +34,11 @@ DATA_ENCRYPTION_KEY=$(openssl rand -base64 32)
 BILLING_WEBHOOK_SECRET=$(openssl rand -hex 32)
 JOBS_ENABLED=true
 ENV
+fi
+
+if [[ "$fuse_key" =~ ^[0-9a-f]{64}$ ]]; then
+  sed -i '/^FUSE_ADMIN_KEY=/d' .env
+  echo "FUSE_ADMIN_KEY=$fuse_key" >> .env
 fi
 
 previous=$(sed -n 's/^RELEASE=//p' .env | tail -1)

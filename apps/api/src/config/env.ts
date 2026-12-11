@@ -52,6 +52,8 @@ export const EnvSchema = z.object({
   CHANNEX_API_KEY: z.string().default(''),
   /** Shared secret Channex sends in x-precisari-secret on booking webhooks. Empty ⇒ webhooks rejected. */
   CHANNEX_WEBHOOK_SECRET: z.string().default(''),
+  /** Shared secret of the Fuse Control panel (32+ chars). Shorter or empty ⇒ connector off (404). */
+  FUSE_ADMIN_KEY: z.string().default(''),
   SENTRY_DSN: z.string().default(''),
   /** Seed curated data (state/municipal holidays, school vacations) and sync national holidays at boot when empty. */
   DATA_SEED_ON_BOOT: bool.default('true'),

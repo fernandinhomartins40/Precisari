@@ -25,6 +25,7 @@ import { ExplanationsModule } from './explanations/explanations.module';
 import { DataModule } from './data/data.module';
 import { AdminModule } from './admin/admin.module';
 import { BillingModule } from './billing/billing.module';
+import { FuseAdminController } from './fuse-admin/fuse-admin.controller';
 
 @Module({
   imports: [
@@ -64,7 +65,7 @@ import { BillingModule } from './billing/billing.module';
     AdminModule,
     BillingModule,
   ],
-  controllers: [HealthController],
+  controllers: [HealthController, FuseAdminController],
   providers: [{ provide: APP_GUARD, useClass: UserThrottlerGuard }],
 })
 export class AppModule {}
