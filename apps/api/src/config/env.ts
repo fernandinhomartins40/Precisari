@@ -18,6 +18,12 @@ export const EnvSchema = z.object({
   OTP_TTL_SECONDS: z.coerce.number().default(600),
   OTP_MAX_ATTEMPTS: z.coerce.number().default(5),
   ADMIN_EMAILS: z.string().default(''),
+  /** Admin routes require a TOTP second factor (enrolled in the panel). false only for local development. */
+  ADMIN_REQUIRE_MFA: bool.default('true'),
+  /** How long a TOTP check keeps the admin session unlocked. */
+  ADMIN_MFA_TTL_HOURS: z.coerce.number().int().positive().max(168).default(12),
+  /** Name shown in the authenticator app. */
+  TOTP_ISSUER: z.string().min(1).default('Precisari'),
   /** App Store / Play review accounts (comma-separated): they log in with this fixed 6-digit code and get no e-mail. Empty ⇒ off. */
   REVIEW_LOGIN_EMAIL: z
     .string()

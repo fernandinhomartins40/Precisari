@@ -649,6 +649,8 @@ const handlers: [string, string, Handler][] = [
     },
   ],
   ['GET', routes.adminHealth, (ctx) => (requireAdmin(ctx), json(200, adminHealth(ctx.db, ctx.nowMs)))],
+  // Demo mode: the panel second factor is off (the real API requires it, see ADMIN_REQUIRE_MFA).
+  ['GET', routes.adminMfa, (ctx) => (requireAdmin(ctx), json(200, { enabled: false, verified: false, required: false }))],
 ];
 
 function compile(path: string): RegExp {

@@ -36,5 +36,9 @@ export const routes = {
   adminSchoolVacations: '/admin/school-vacations',
   adminSchoolVacation: (id: string) => `/admin/school-vacations/${id}`,
   adminHealth: '/admin/health',
+  adminMfa: '/admin/mfa',
+  adminMfaSetup: '/admin/mfa/setup',
+  adminMfaEnable: '/admin/mfa/enable',
+  adminMfaVerify: '/admin/mfa/verify',
   health: '/health',
 } as const;

@@ -107,8 +107,11 @@ export async function createUser(prisma: PrismaClient, data: Partial<Prisma.User
   return prisma.user.create({ data: { email: `user${seq}-${Date.now()}@example.com`, ...data } });
 }
 
-export async function tokenFor(user: Pick<User, 'id' | 'email' | 'role'>): Promise<string> {
-  return new SignJWT({ email: user.email, role: user.role })
+/** Access token for a test user; `mfa: true` marks a fresh admin TOTP check (needed by the admin routes). */
+export async function tokenFor(user: Pick<User, 'id' | 'email' | 'role'>, opts: { mfa?: boolean } = {}): Promise<string> {
+  const claims: Record<string, unknown> = { email: user.email, role: user.role };
+  if (opts.mfa) claims.mfa_at = Math.floor(Date.now() / 1000);
+  return new SignJWT(claims)
     .setProtectedHeader({ alg: 'HS256' })
     .setSubject(user.id)
     .setIssuedAt()

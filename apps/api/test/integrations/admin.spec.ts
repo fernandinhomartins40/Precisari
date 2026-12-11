@@ -3,6 +3,8 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { User } from '@prisma/client';
 import { AdminModule } from '../../src/admin/admin.module';
+import { AuthModule } from '../../src/auth/auth.module';
+import { CommonModule } from '../../src/common/common.module';
 import { PlacesModule } from '../../src/places/places.module';
 import { createProperty, createTestApp, createUser, resetDb, tokenFor, type TestApp } from './helpers';
 
@@ -15,7 +17,8 @@ describe('Admin API (RF-80/81/82)', () => {
   const http = () => request(t.app.getHttpServer());
 
   beforeAll(async () => {
-    t = await createTestApp([AdminModule, PlacesModule]);
+    // AuthModule and CommonModule are global in AppModule; the admin TOTP routes need TokenService and AuditService.
+    t = await createTestApp([CommonModule, AuthModule, AdminModule, PlacesModule]);
   });
   afterAll(async () => t.close());
   beforeEach(async () => {
@@ -24,7 +27,7 @@ describe('Admin API (RF-80/81/82)', () => {
     t.fakes.push.sent.length = 0;
     admin = await createUser(t.prisma, { role: 'ADMIN' });
     user = await createUser(t.prisma);
-    adminToken = await tokenFor(admin);
+    adminToken = await tokenFor(admin, { mfa: true });
     userToken = await tokenFor(user);
   });
 
@@ -35,6 +38,10 @@ describe('Admin API (RF-80/81/82)', () => {
     expect(r.body.code).toBe('FORBIDDEN');
     expect((await http().post('/v1/admin/seed').set('Authorization', `Bearer ${userToken}`)).status).toBe(403);
     expect((await http().get('/v1/admin/health').set('Authorization', `Bearer ${userToken}`)).status).toBe(403);
+    // ADMIN without a fresh TOTP check: 403 MFA_REQUIRED (the panel asks for the code).
+    const noMfa = await http().get('/v1/admin/events').set('Authorization', `Bearer ${await tokenFor(admin)}`);
+    expect(noMfa.status).toBe(403);
+    expect(noMfa.body.code).toBe('MFA_REQUIRED');
   });
 
   it('CRUDs events with filters, audit log, recompute and alerts', async () => {

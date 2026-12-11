@@ -108,6 +108,11 @@ model User {
   dailyNotificationHour Int          @default(9)
   timezone              String       @default("America/Sao_Paulo")
   emailWeeklySummary    Boolean      @default(true)
+  /// Admin second factor: TOTP secret encrypted with DATA_ENCRYPTION_KEY (set at setup, active once totpEnabledAt is set).
+  totpSecretEnc         String?
+  totpEnabledAt         DateTime?
+  /// Last accepted TOTP step (30 s); a code from this step or an older one is refused (no replay).
+  totpLastStep          Int?
   createdAt             DateTime     @default(now())
   updatedAt             DateTime     @updatedAt
   deletedAt             DateTime?
@@ -145,6 +150,8 @@ model RefreshToken {
   replacedBy String?
   createdAt  DateTime  @default(now())
   userAgent  String?
+  /// When this session family passed the admin TOTP check (copied on rotation).
+  mfaAt      DateTime?
 
   @@index([userId])
   @@index([familyId])

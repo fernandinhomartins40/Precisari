@@ -9,6 +9,8 @@ import {
   ActionDto,
   ActionsResponse,
   AdminHealthDto,
+  AdminMfaSetupDto,
+  AdminMfaStatusDto,
   ApiError,
   AuthSession,
   AuthTokens,
@@ -247,6 +249,21 @@ export class PrecisariClient {
       update: (id: string, b: Partial<SchoolVacationBody>) => this.req(SchoolVacationDto, 'PATCH', routes.adminSchoolVacation(id), { body: b }),
       delete: (id: string) => this.raw('DELETE', routes.adminSchoolVacation(id), {}).then(() => undefined) },
     health: () => this.req(AdminHealthDto, 'GET', routes.adminHealth),
+    /** Second factor (TOTP) of the panel: enable/verify return a session that unlocks the admin routes. */
+    mfa: {
+      status: () => this.req(AdminMfaStatusDto, 'GET', routes.adminMfa),
+      setup: () => this.req(AdminMfaSetupDto, 'POST', routes.adminMfaSetup, { body: {} }),
+      enable: async (code: string) => {
+        const s = await this.req(AuthSession, 'POST', routes.adminMfaEnable, { body: { code } });
+        await this.opts.tokens?.setTokens(s);
+        return s;
+      },
+      verify: async (code: string) => {
+        const s = await this.req(AuthSession, 'POST', routes.adminMfaVerify, { body: { code } });
+        await this.opts.tokens?.setTokens(s);
+        return s;
+      },
+    },
   };
 }
 

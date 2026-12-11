@@ -33,8 +33,10 @@ export class TokenService {
     this.secret = new TextEncoder().encode(env.JWT_ACCESS_SECRET);
   }
 
-  async signAccess(user: TokenSubject): Promise<string> {
-    return new SignJWT({ email: user.email, role: user.role })
+  async signAccess(user: TokenSubject, mfaAt?: Date | null): Promise<string> {
+    const claims: Record<string, unknown> = { email: user.email, role: user.role };
+    if (mfaAt) claims.mfa_at = Math.floor(mfaAt.getTime() / 1000);
+    return new SignJWT(claims)
       .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
       .setSubject(user.id)
       .setIssuedAt()
@@ -42,13 +44,13 @@ export class TokenService {
       .sign(this.secret);
   }
 
-  /** New session (new refresh family). */
-  async issue(user: TokenSubject, userAgent?: string): Promise<AuthTokens> {
-    const refreshToken = await this.createRefresh(user.id, randomToken(16), userAgent);
-    return { accessToken: await this.signAccess(user), refreshToken: refreshToken.token, expiresIn: this.env.JWT_ACCESS_TTL_SECONDS };
+  /** New session (new refresh family). mfaAt marks a family that passed the admin TOTP check. */
+  async issue(user: TokenSubject, userAgent?: string, mfaAt?: Date): Promise<AuthTokens> {
+    const refreshToken = await this.createRefresh(user.id, randomToken(16), userAgent, mfaAt);
+    return { accessToken: await this.signAccess(user, mfaAt), refreshToken: refreshToken.token, expiresIn: this.env.JWT_ACCESS_TTL_SECONDS };
   }
 
-  private async createRefresh(userId: string, familyId: string, userAgent?: string): Promise<{ id: string; token: string }> {
+  private async createRefresh(userId: string, familyId: string, userAgent?: string, mfaAt?: Date | null): Promise<{ id: string; token: string }> {
     const token = randomToken(32);
     const row = await this.prisma.refreshToken.create({
       data: {
@@ -56,6 +58,7 @@ export class TokenService {
         familyId,
         tokenHash: sha256(token),
         userAgent: userAgent?.slice(0, 200),
+        mfaAt: mfaAt ?? null,
         expiresAt: new Date(Date.now() + this.env.REFRESH_TOKEN_TTL_DAYS * 86_400_000),
       },
     });
@@ -80,11 +83,11 @@ export class TokenService {
       await this.revokeFamily(row.familyId, row.userId, 'reuse');
       throw invalid();
     }
-    const next = await this.createRefresh(row.userId, row.familyId, userAgent);
+    const next = await this.createRefresh(row.userId, row.familyId, userAgent, row.mfaAt);
     await this.prisma.refreshToken.update({ where: { id: row.id }, data: { replacedBy: next.id } });
     const user = row.user;
     return {
-      accessToken: await this.signAccess({ id: user.id, email: user.email, role: user.role }),
+      accessToken: await this.signAccess({ id: user.id, email: user.email, role: user.role }, row.mfaAt),
       refreshToken: next.token,
       expiresIn: this.env.JWT_ACCESS_TTL_SECONDS,
     };

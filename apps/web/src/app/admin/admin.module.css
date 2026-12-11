@@ -206,3 +206,51 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Second factor (TOTP) gate */
+.mfa {
+  width: min(100% - var(--space-8), calc(var(--space-20) * 6));
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-6);
+}
+
+.mfaTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-h3);
+  font-weight: var(--font-weight-h3);
+}
+
+.mfaForm,
+.mfaSecret {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.mfaSecret code {
+  font-size: var(--font-size-body);
+  letter-spacing: 0.08em;
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-muted);
+  word-break: break-all;
+}
+
+.mfaActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.label {
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-label);
+}
+
+.link {
+  color: var(--color-accent);
+  font-size: var(--font-size-label);
+}

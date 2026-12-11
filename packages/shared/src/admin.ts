@@ -71,3 +71,24 @@ export const AdminHealthDto = z.object({
   brokenCalendars: z.number().int(),
 });
 export type AdminHealthDto = z.infer<typeof AdminHealthDto>;
+
+/** Second factor (TOTP) for the internal admin panel. */
+export const AdminMfaStatusDto = z.object({
+  /** An authenticator app is linked to this admin. */
+  enabled: z.boolean(),
+  /** The current session passed the TOTP check recently enough for admin routes. */
+  verified: z.boolean(),
+  /** Admin routes require the second factor (ADMIN_REQUIRE_MFA). */
+  required: z.boolean(),
+});
+export type AdminMfaStatusDto = z.infer<typeof AdminMfaStatusDto>;
+
+export const AdminMfaSetupDto = z.object({
+  /** Base32 secret, shown once for manual entry in the authenticator app. */
+  secret: z.string(),
+  otpauthUrl: z.string(),
+});
+export type AdminMfaSetupDto = z.infer<typeof AdminMfaSetupDto>;
+
+export const AdminMfaCodeBody = z.object({ code: z.string().trim().regex(/^\d{6}$/, 'Digite os 6 números do aplicativo') });
+export type AdminMfaCodeBody = z.infer<typeof AdminMfaCodeBody>;
