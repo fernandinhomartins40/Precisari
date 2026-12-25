@@ -70,7 +70,7 @@ export class FuseAdminController {
 
   @Get('capabilities')
   capabilities(): Record<string, unknown> {
-    return { version: '1', app: 'precisari', features: ['health', 'metrics', 'users', 'actions', 'billing'] };
+    return { version: '1', app: 'precisari', features: ['health', 'metrics', 'users', 'actions', 'billing', 'super_admin'] };
   }
 
   @Get('health')

@@ -1,10 +1,12 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { ArgumentsHost, CanActivate, Catch, ExceptionFilter, ExecutionContext, HttpException, HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { ArgumentsHost, CanActivate, Catch, ExceptionFilter, ExecutionContext, HttpException, HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import type { Response } from 'express';
 import { API_PREFIX } from '@precisari/shared';
 import type { RawBodyRequest } from '../billing/billing.controller';
 import { ENV } from '../config/config.module';
 import type { Env } from '../config/env';
+import type { AuthUser } from '../auth/auth.types';
+import { PrismaService } from '../prisma/prisma.service';
 
 const MIN_KEY_LENGTH = 32;
 const WINDOW_MS = 5 * 60_000;
@@ -33,6 +35,27 @@ export class FuseAdminGuard implements CanActivate {
     if (received.length !== expected.length || !timingSafeEqual(received, expected)) {
       throw new HttpException('Assinatura inválida', HttpStatus.UNAUTHORIZED);
     }
+    return true;
+  }
+}
+
+/** After FuseAdminGuard: the oldest active ADMIN is the author of whatever the panel does under /admin. */
+@Injectable()
+export class FusePanelAdminGuard implements CanActivate {
+  private readonly log = new Logger('FusePanel');
+
+  constructor(private readonly prisma: PrismaService) {}
+
+  async canActivate(ctx: ExecutionContext): Promise<boolean> {
+    const req = ctx.switchToHttp().getRequest<RawBodyRequest & { user?: AuthUser }>();
+    const admin = await this.prisma.user.findFirst({
+      where: { role: 'ADMIN', deletedAt: null },
+      orderBy: { createdAt: 'asc' },
+      select: { id: true, email: true, role: true },
+    });
+    if (!admin) throw new HttpException('Nenhum administrador no app', HttpStatus.SERVICE_UNAVAILABLE);
+    req.user = admin;
+    if (req.method !== 'GET') this.log.warn(`${req.method} ${req.originalUrl} by ${JSON.stringify((req.get('x-fuse-actor') ?? '?').slice(0, 100))}`);
     return true;
   }
 }

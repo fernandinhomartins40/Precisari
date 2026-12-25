@@ -21,7 +21,7 @@ describe('Fuse Admin v1 connector', () => {
     env.FUSE_ADMIN_KEY = KEY;
   });
 
-  const call = (method: 'get' | 'post', path: string, body?: object, { key = KEY, ts = Date.now() } = {}) => {
+  const call = (method: 'get' | 'post' | 'patch' | 'delete', path: string, body?: object, { key = KEY, ts = Date.now() } = {}) => {
     const raw = body ? JSON.stringify(body) : '';
     const r = request(ctx.http)
       [method](`/v1${path}`)
@@ -82,5 +82,19 @@ describe('Fuse Admin v1 connector', () => {
 
     const admin = await ctx.prisma.user.create({ data: { email: 'root@example.com', role: 'ADMIN' } });
     expect((await call('post', `/fuse-admin/v1/users/${admin.id}/actions`, { action: 'reset_access', ...who })).status).toBe(404);
+  });
+
+  it('serves the whole admin panel, signed only, with the admin as author', async () => {
+    const base = '/fuse-admin/v1/internal/admin';
+    expect((await call('get', `${base}/holidays`)).status).toBe(503);
+    await ctx.prisma.user.create({ data: { email: 'root@example.com', role: 'ADMIN' } });
+    expect((await request(ctx.http).get(`/v1${base}/holidays`)).status).toBe(401);
+    expect((await request(ctx.http).get('/v1/admin/holidays')).status).toBe(401);
+    const made = await call('post', `${base}/holidays`, { date: '2027-03-19', scope: 'STATE', state: 'CE', name: 'São José' });
+    expect(made.status).toBe(201);
+    expect((await call('patch', `${base}/holidays/${made.body.id}`, { isBridge: true })).body.isBridge).toBe(true);
+    expect((await call('get', `${base}/holidays?state=CE`)).body).toHaveLength(1);
+    expect((await call('post', `${base}/holidays`, { name: '' })).status).toBe(400);
+    expect((await call('delete', `${base}/holidays/${made.body.id}`)).status).toBe(204);
   });
 });
