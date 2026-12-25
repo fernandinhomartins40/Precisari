@@ -86,7 +86,10 @@ describe('Fuse Admin v1 connector', () => {
 
   it('serves the whole admin panel, signed only, with the admin as author', async () => {
     const base = '/fuse-admin/v1/internal/admin';
-    expect((await call('get', `${base}/holidays`)).status).toBe(503);
+    // No ADMIN account yet: it works and the audit row has no user.
+    const early = await call('post', `${base}/holidays`, { date: '2027-07-09', scope: 'STATE', state: 'SP', name: 'Revolução' });
+    expect(early.status).toBe(201);
+    expect(await ctx.prisma.auditLog.count({ where: { userId: null, action: { startsWith: 'admin.' } } })).toBe(1);
     await ctx.prisma.user.create({ data: { email: 'root@example.com', role: 'ADMIN' } });
     expect((await request(ctx.http).get(`/v1${base}/holidays`)).status).toBe(401);
     expect((await request(ctx.http).get('/v1/admin/holidays')).status).toBe(401);

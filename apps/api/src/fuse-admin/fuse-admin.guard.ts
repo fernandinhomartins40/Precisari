@@ -39,7 +39,10 @@ export class FuseAdminGuard implements CanActivate {
   }
 }
 
-/** After FuseAdminGuard: the oldest active ADMIN is the author of whatever the panel does under /admin. */
+/**
+ * After FuseAdminGuard: the oldest active ADMIN is the author of whatever the panel does under /admin.
+ * With no ADMIN account the audit row has no user (AuditLog.userId is optional); the signature still identifies the panel.
+ */
 @Injectable()
 export class FusePanelAdminGuard implements CanActivate {
   private readonly log = new Logger('FusePanel');
@@ -53,8 +56,7 @@ export class FusePanelAdminGuard implements CanActivate {
       orderBy: { createdAt: 'asc' },
       select: { id: true, email: true, role: true },
     });
-    if (!admin) throw new HttpException('Nenhum administrador no app', HttpStatus.SERVICE_UNAVAILABLE);
-    req.user = admin;
+    req.user = admin ?? { id: null as unknown as string, email: 'fuse-control', role: 'ADMIN' };
     if (req.method !== 'GET') this.log.warn(`${req.method} ${req.originalUrl} by ${JSON.stringify((req.get('x-fuse-actor') ?? '?').slice(0, 100))}`);
     return true;
   }
